@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sys/unix"
 )
@@ -41,12 +42,35 @@ const (
 	ppm16frac = 1000000.0 * 65536.0
 )
 
+var mapTimexStatusBits = kingpin.Flag("collector.timex.map-status-bits", "Expose a gauge for each adjtimex status flag.").Bool()
+
+// The STA_* masks from linux/timex.h, in order from the least significant bit.
+var timexStatusFlags = [...]string{
+	"STA_PLL",
+	"STA_PPSFREQ",
+	"STA_PPSTIME",
+	"STA_FLL",
+	"STA_INS",
+	"STA_DEL",
+	"STA_UNSYNC",
+	"STA_FREQHOLD",
+	"STA_PPSSIGNAL",
+	"STA_PPSJITTER",
+	"STA_PPSWANDER",
+	"STA_PPSERROR",
+	"STA_CLOCKERR",
+	"STA_NANO",
+	"STA_MODE",
+	"STA_CLK",
+}
+
 type timexCollector struct {
 	offset,
 	freq,
 	maxerror,
 	esterror,
 	status,
+	statusFlags,
 	constant,
 	tick,
 	ppsfreq,
@@ -95,6 +119,11 @@ func NewTimexCollector(logger *slog.Logger) (Collector, error) {
 			prometheus.BuildFQName(namespace, subsystem, "status"),
 			"Value of the status array bits.",
 			nil, nil,
+		), prometheus.GaugeValue},
+		statusFlags: typedDesc{prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, subsystem, "status_flags"),
+			"Linux kernel adjtimex status flags (1 = set, 0 = clear).",
+			[]string{"flag"}, nil,
 		), prometheus.GaugeValue},
 		constant: typedDesc{prometheus.NewDesc(
 			prometheus.BuildFQName(namespace, subsystem, "loop_time_constant"),
@@ -191,6 +220,11 @@ func (c *timexCollector) Update(ch chan<- prometheus.Metric) error {
 	ch <- c.maxerror.mustNewConstMetric(float64(timex.Maxerror) / microSeconds)
 	ch <- c.esterror.mustNewConstMetric(float64(timex.Esterror) / microSeconds)
 	ch <- c.status.mustNewConstMetric(float64(timex.Status))
+	if *mapTimexStatusBits {
+		for bit, flag := range timexStatusFlags {
+			ch <- c.statusFlags.mustNewConstMetric(float64((timex.Status>>bit)&1), flag)
+		}
+	}
 	ch <- c.constant.mustNewConstMetric(float64(timex.Constant))
 	ch <- c.tick.mustNewConstMetric(float64(timex.Tick) / microSeconds)
 	ch <- c.ppsfreq.mustNewConstMetric(float64(timex.Ppsfreq) / ppm16frac)

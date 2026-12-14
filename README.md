@@ -173,7 +173,7 @@ textfile | Exposes statistics read from local disk. The `--collector.textfile.di
 thermal | Exposes thermal statistics like `pmset -g therm`. | Darwin
 thermal\_zone | Exposes thermal zone & cooling device statistics from `/sys/class/thermal`. | Linux
 time | Exposes the current system time. | _any_
-timex | Exposes selected adjtimex(2) system call stats. | Linux
+timex | Exposes selected adjtimex(2) system call stats. Set `--collector.timex.map-status-bits` to expose `node_timex_status_flags{flag="STA_UNSYNC"}` and the other status flags as 0/1 gauges. | Linux
 udp_queues | Exposes UDP total lengths of the rx_queue and tx_queue from `/proc/net/udp` and `/proc/net/udp6`. | Linux
 uname | Exposes system information as provided by the uname system call. | Darwin, FreeBSD, Linux, OpenBSD
 vmstat | Exposes statistics from `/proc/vmstat`. | Linux
