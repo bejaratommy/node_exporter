@@ -1,5 +1,7 @@
 ## master / unreleased
 
+* [FEATURE] timex: Add opt-in gauges for individual adjtimex status flags.
+
 ## 1.13.1 / 2026-11-19
 
 * [BUGFIX] btrfs: Fix device_unused_bytes wrapping around during shrink #3827
